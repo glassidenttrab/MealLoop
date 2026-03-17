@@ -1,0 +1,231 @@
+﻿node.exe : [31m??[39m Build failed in 153ms
+위치 줄:1 문자:1
++ & "C:\Program Files\nodejs/node.exe" "C:\P
+rogram Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: 
+    ([31m??[39m Build failed in 153ms:Str  
+  ing) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommand 
+   Error
+ 
+[31merror during build:
+[31m[vite:esbuild] Transform failed with 12
+ errors:
+F:/ProJectHome/OZ AI PROJECT_VER3.0/workspac
+e/MealLoop/mealloop-app/src/components/Home.
+jsx:48:140: ERROR: Unexpected closing "circl
+e" tag does not match opening "svg" tag
+F:/ProJectHome/OZ AI PROJECT_VER3.0/workspac
+e/MealLoop/mealloop-app/src/components/Home.
+jsx:49:200: ERROR: Unexpected closing "circl
+e" tag does not match opening "div" tag
+F:/ProJectHome/OZ AI PROJECT_VER3.0/workspac
+e/MealLoop/mealloop-app/src/components/Home.
+jsx:50:2: ERROR: Unexpected closing "svg" ta
+g does not match opening "div" tag
+F:/ProJectHome/OZ AI PROJECT_VER3.0/workspac
+e/MealLoop/mealloop-app/src/components/Home.
+jsx:57:2: ERROR: Unexpected closing "div" ta
+g does not match opening "section" tag
+F:/ProJectHome/OZ AI PROJECT_VER3.0/workspac
+e/MealLoop/mealloop-app/src/components/Home.
+jsx:63:139: ERROR: Unexpected closing "circl
+e" tag does not match opening "svg" tag
+...[31m
+file: [36mF:/ProJectHome/OZ AI PROJECT_VER3
+.0/workspace/MealLoop/mealloop-app/src/compo
+nents/Home.jsx:48:140[31m
+[33m
+[33mUnexpected closing "circle" tag does no
+t match opening "svg" tag[33m
+46 |  {/*  Background Circle  */}
+47 |  <svg className="size-48">
+48 |  ...nsparent" r="80" stroke="currentCol
+or" strokeWidth="12" /></circle>
+   |                                        
+                         ^
+49 |  <circle className="text-primary donut-
+ring" cx="96" cy="96" fill="transparent" r="
+80" stroke="currentColor" strokeDas...
+50 |  </svg>
+
+[33mUnexpected closing "circle" tag does no
+t match opening "div" tag[33m
+47 |  <svg className="size-48">
+48 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="96" cy="96" fill="trans
+parent" r="80" stroke="currentColor...
+49 |  ...shoffset="125.6" strokeLinecap="rou
+nd" strokeWidth="12" /></circle>
+   |                                        
+                         ^
+50 |  </svg>
+51 |  <div className="absolute inset-0 flex 
+flex-col items-center justify-center text-ce
+nter">
+
+[33mUnexpected closing "svg" tag does not m
+atch opening "div" tag[33m
+48 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="96" cy="96" fill="trans
+parent" r="80" stroke="currentColor...
+49 |  <circle className="text-primary donut-
+ring" cx="96" cy="96" fill="transparent" r="
+80" stroke="currentColor" strokeDas...
+50 |  </svg>
+   |    ^
+51 |  <div className="absolute inset-0 flex 
+flex-col items-center justify-center text-ce
+nter">
+52 |  <span className="text-3xl font-extrabo
+ld">1,450</span>
+
+[33mUnexpected closing "div" tag does not m
+atch opening "section" tag[33m
+55 |  <span className="text-[10px] text-slat
+e-400 mt-1">Goal: 2,200</span>
+56 |  </div>
+57 |  </div>
+   |    ^
+58 |  {/*  Macro Rings  */}
+59 |  <div className="grid grid-cols-3 gap-8
+ mt-8 w-full">
+
+[33mUnexpected closing "circle" tag does no
+t match opening "svg" tag[33m
+61 |  <div className="relative size-14 flex 
+items-center justify-center">
+62 |  <svg className="size-full">
+63 |  ...ansparent" r="24" stroke="currentCo
+lor" strokeWidth="4" /></circle>
+   |                                        
+                         ^
+64 |  <circle className="text-success donut-
+ring" cx="28" cy="28" fill="transparent" r="
+24" stroke="currentColor" strokeDas...
+65 |  </svg>
+
+[33mUnexpected closing "circle" tag does no
+t match opening "div" tag[33m
+62 |  <svg className="size-full">
+63 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="28" cy="28" fill="trans
+parent" r="24" stroke="currentColor...
+64 |  ...keDashoffset="45" strokeLinecap="ro
+und" strokeWidth="4" /></circle>
+   |                                        
+                         ^
+65 |  </svg>
+66 |  <span className="absolute text-[10px] 
+font-bold">70%</span>
+
+[33mUnexpected closing "svg" tag does not m
+atch opening "div" tag[33m
+63 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="28" cy="28" fill="trans
+parent" r="24" stroke="currentColor...
+64 |  <circle className="text-success donut-
+ring" cx="28" cy="28" fill="transparent" r="
+24" stroke="currentColor" strokeDas...
+65 |  </svg>
+   |    ^
+66 |  <span className="absolute text-[10px] 
+font-bold">70%</span>
+67 |  </div>
+
+[33mUnexpected closing "div" tag does not m
+atch opening "main" tag[33m
+68 |  <span className="text-xs font-bold">Pr
+otein</span>
+69 |  <span className="text-[10px] text-slat
+e-400">98g / 140g</span>
+70 |  </div>
+   |    ^
+71 |  <div className="flex flex-col items-ce
+nter gap-2">
+72 |  <div className="relative size-14 flex 
+items-center justify-center">
+
+[33mUnexpected closing "circle" tag does no
+t match opening "svg" tag[33m
+72 |  <div className="relative size-14 flex 
+items-center justify-center">
+73 |  <svg className="size-full">
+74 |  ...ansparent" r="24" stroke="currentCo
+lor" strokeWidth="4" /></circle>
+   |                                        
+                         ^
+75 |  <circle className="text-warning donut-
+ring" cx="28" cy="28" fill="transparent" r="
+24" stroke="currentColor" strokeDas...
+76 |  </svg>
+
+[33mUnexpected closing "circle" tag does no
+t match opening "div" tag[33m
+73 |  <svg className="size-full">
+74 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="28" cy="28" fill="trans
+parent" r="24" stroke="currentColor...
+75 |  ...keDashoffset="90" strokeLinecap="ro
+und" strokeWidth="4" /></circle>
+   |                                        
+                         ^
+76 |  </svg>
+77 |  <span className="absolute text-[10px] 
+font-bold">40%</span>
+
+[33mUnexpected closing "svg" tag does not m
+atch opening "div" tag[33m
+74 |  <circle className="text-slate-100 dark
+:text-slate-800" cx="28" cy="28" fill="trans
+parent" r="24" stroke="currentColor...
+75 |  <circle className="text-warning donut-
+ring" cx="28" cy="28" fill="transparent" r="
+24" stroke="currentColor" strokeDas...
+76 |  </svg>
+   |    ^
+77 |  <span className="absolute text-[10px] 
+font-bold">40%</span>
+78 |  </div>
+
+[33mExpected ")" but found "className"[33m
+77 |  <span className="absolute text-[10px] 
+font-bold">40%</span>
+78 |  </div>
+79 |  <span className="text-xs font-bold">Ca
+rbs</span>
+   |        ^
+80 |  <span className="text-[10px] text-slat
+e-400">88g / 220g</span>
+81 |  </div>
+[31m
+    at failureErrorWithLog (F:\ProJectHome\O
+Z AI PROJECT_VER3.0\workspace\MealLoop\meall
+oop-app\node_modules\esbuild\lib\main.js:146
+7:15)
+    at F:\ProJectHome\OZ AI PROJECT_VER3.0\w
+orkspace\MealLoop\mealloop-app\node_modules\
+esbuild\lib\main.js:736:50
+    at responseCallbacks.<computed> (F:\ProJ
+ectHome\OZ AI PROJECT_VER3.0\workspace\MealL
+oop\mealloop-app\node_modules\esbuild\lib\ma
+in.js:603:9)
+    at handleIncomingPacket (F:\ProJectHome\
+OZ AI PROJECT_VER3.0\workspace\MealLoop\meal
+loop-app\node_modules\esbuild\lib\main.js:65
+8:12)
+    at Socket.readFromStdout (F:\ProJectHome
+\OZ AI PROJECT_VER3.0\workspace\MealLoop\mea
+lloop-app\node_modules\esbuild\lib\main.js:5
+81:7)
+    at Socket.emit (node:events:508:28)
+    at addChunk (node:internal/streams/reada
+ble:559:12)
+    at readableAddChunkPushByteMode (node:in
+ternal/streams/readable:510:3)
+    at Readable.push (node:internal/streams/
+readable:390:5)
+    at Pipe.onStreamRead (node:internal/stre
+am_base_commons:189:23)[39m

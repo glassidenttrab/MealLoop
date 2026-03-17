@@ -1,0 +1,248 @@
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Health Dashboard Overview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                        "success": "#22c55e",
+                        "warning": "#f59e0b",
+                        "danger": "#ef4444"
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+        }
+        .donut-ring {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display">
+<div class="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto bg-white dark:bg-slate-950 shadow-2xl">
+<!-- Top Navigation Bar -->
+<header class="flex items-center justify-between px-6 pt-12 pb-4 bg-white dark:bg-slate-950 sticky top-0 z-10">
+<div class="flex items-center gap-3">
+<div class="size-10 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden border-2 border-primary/20">
+<div class="w-full h-full bg-cover bg-center" data-alt="User profile portrait smiling softly" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCz_ciR1icCKCBTUALFlXmyD4XQ8ZI3OHkwUtSscnaMYjmo0lxHzN4MabYaOHH45IwazPeBPlatw2wOxHszSkNpMDptW_4BmL4i5KHlNVDYfRW3UVrZfgpXKRJsVhtuv5VYxblSCLWI_Rc0KlCnhkoUtMhLKy8xZxOlDvqQtmujcGTA_zAl6BOfISeM_BhtMoI0fw1bTaE2FF1R6QaYKZQdwm4021vVF6Ga_Theaz8VZJiySajebM9QOqKuyCKBN6IpO8LTAMG5qOGG')"></div>
+</div>
+<div>
+<p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Good morning,</p>
+<h1 class="text-lg font-bold leading-none">Alex Rivera</h1>
+</div>
+</div>
+<div class="flex gap-2">
+<button class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Scrollable Content Area -->
+<main class="flex-1 overflow-y-auto px-5 space-y-6 pb-24">
+<!-- AI Coaching Message -->
+<div class="relative mt-2">
+<div class="bg-primary/5 dark:bg-primary/10 border border-primary/20 rounded-2xl p-4 flex gap-4 items-start">
+<div class="shrink-0 size-10 rounded-xl bg-primary flex items-center justify-center text-white">
+<span class="material-symbols-outlined">smart_toy</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<h3 class="text-sm font-bold text-primary">AI Health Coach</h3>
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Just now</span>
+</div>
+<p class="text-sm text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
+                            Based on your breakfast photo, you're tracking well on fiber! Try adding 20g of protein for lunch to hit your mid-day target.
+                        </p>
+</div>
+</div>
+</div>
+<!-- Central Calorie Donut Chart -->
+<section class="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="flex flex-col items-center">
+<div class="relative flex items-center justify-center">
+<!-- Background Circle -->
+<svg class="size-48">
+<circle class="text-slate-100 dark:text-slate-800" cx="96" cy="96" fill="transparent" r="80" stroke="currentColor" stroke-width="12"></circle>
+<circle class="text-primary donut-ring" cx="96" cy="96" fill="transparent" r="80" stroke="currentColor" stroke-dasharray="502.6" stroke-dashoffset="125.6" stroke-linecap="round" stroke-width="12"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="text-3xl font-extrabold">1,450</span>
+<span class="text-xs text-slate-500 font-medium uppercase tracking-widest">kcal left</span>
+<div class="mt-1 h-px w-12 bg-slate-200 dark:bg-slate-700"></div>
+<span class="text-[10px] text-slate-400 mt-1">Goal: 2,200</span>
+</div>
+</div>
+<!-- Macro Rings -->
+<div class="grid grid-cols-3 gap-8 mt-8 w-full">
+<div class="flex flex-col items-center gap-2">
+<div class="relative size-14 flex items-center justify-center">
+<svg class="size-full">
+<circle class="text-slate-100 dark:text-slate-800" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-success donut-ring" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-dasharray="150.8" stroke-dashoffset="45" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold">70%</span>
+</div>
+<span class="text-xs font-bold">Protein</span>
+<span class="text-[10px] text-slate-400">98g / 140g</span>
+</div>
+<div class="flex flex-col items-center gap-2">
+<div class="relative size-14 flex items-center justify-center">
+<svg class="size-full">
+<circle class="text-slate-100 dark:text-slate-800" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-warning donut-ring" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-dasharray="150.8" stroke-dashoffset="90" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold">40%</span>
+</div>
+<span class="text-xs font-bold">Carbs</span>
+<span class="text-[10px] text-slate-400">88g / 220g</span>
+</div>
+<div class="flex flex-col items-center gap-2">
+<div class="relative size-14 flex items-center justify-center">
+<svg class="size-full">
+<circle class="text-slate-100 dark:text-slate-800" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-danger donut-ring" cx="28" cy="28" fill="transparent" r="24" stroke="currentColor" stroke-dasharray="150.8" stroke-dashoffset="120" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute text-[10px] font-bold">20%</span>
+</div>
+<span class="text-xs font-bold">Fats</span>
+<span class="text-[10px] text-slate-400">14g / 70g</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Weekly Progress Weight -->
+<section class="space-y-3">
+<div class="flex justify-between items-end">
+<h3 class="text-lg font-bold">Weekly Progress</h3>
+<span class="text-xs font-bold text-success">-1.2 kg this week</span>
+</div>
+<div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-100 dark:border-slate-800">
+<div class="flex justify-between items-baseline mb-4">
+<span class="text-2xl font-black italic">74.5<span class="text-sm font-normal not-italic text-slate-500 ml-1">kg</span></span>
+<div class="flex gap-1">
+<div class="size-2 rounded-full bg-primary/20"></div>
+<div class="size-2 rounded-full bg-primary"></div>
+</div>
+</div>
+<div class="h-20 w-full">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 400 100">
+<path d="M0 80 Q 50 70, 100 75 T 200 60 T 300 40 T 400 30" fill="transparent" stroke="url(#lineGradient)" stroke-linecap="round" stroke-width="4"></path>
+<defs>
+<lineargradient id="lineGradient" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" style="stop-color:#137fec;stop-opacity:0.2"></stop>
+<stop offset="100%" style="stop-color:#137fec;stop-opacity:1"></stop>
+</lineargradient>
+</defs>
+</svg>
+<div class="flex justify-between mt-2 px-1 text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+<span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Health Widgets Grid -->
+<section class="grid grid-cols-2 gap-4 pb-4">
+<div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-3xl border border-blue-100 dark:border-blue-800/50">
+<div class="flex justify-between items-start mb-2">
+<div class="size-10 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined">accessibility_new</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-xs font-bold text-slate-500 uppercase">Body</p>
+<p class="text-xl font-bold">22.4 <span class="text-xs font-normal">BMI</span></p>
+</div>
+<div class="bg-green-50 dark:bg-green-900/20 p-4 rounded-3xl border border-green-100 dark:border-green-800/50">
+<div class="flex justify-between items-start mb-2">
+<div class="size-10 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center text-success shadow-sm">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-xs font-bold text-slate-500 uppercase">Diet</p>
+<p class="text-xl font-bold">Clean <span class="text-xs font-normal">Status</span></p>
+</div>
+<div class="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-3xl border border-orange-100 dark:border-orange-800/50">
+<div class="flex justify-between items-start mb-2">
+<div class="size-10 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center text-warning shadow-sm">
+<span class="material-symbols-outlined">fitness_center</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-xs font-bold text-slate-500 uppercase">Exercise</p>
+<p class="text-xl font-bold">45 <span class="text-xs font-normal">min</span></p>
+</div>
+<div class="bg-cyan-50 dark:bg-cyan-900/20 p-4 rounded-3xl border border-cyan-100 dark:border-cyan-800/50">
+<div class="flex justify-between items-start mb-2">
+<div class="size-10 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center text-cyan-500 shadow-sm">
+<span class="material-symbols-outlined">water_drop</span>
+</div>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-xs font-bold text-slate-500 uppercase">Water</p>
+<p class="text-xl font-bold">1.8 <span class="text-xs font-normal">L</span></p>
+</div>
+</section>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav class="absolute bottom-0 w-full bg-white/80 dark:bg-slate-950/80 backdrop-blur-xl border-t border-slate-100 dark:border-slate-800 pb-8 pt-3 px-6">
+<div class="flex justify-between items-center max-w-md mx-auto">
+<a class="flex flex-col items-center gap-1 text-primary" href="1_health_dashboard_overview.html">
+<span class="material-symbols-outlined text-[28px] font-variation-fill">home</span>
+<span class="text-[10px] font-bold uppercase tracking-wider">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="3_ai_meal_recommendations.html">
+<span class="material-symbols-outlined text-[28px]">calendar_today</span>
+<span class="text-[10px] font-bold uppercase tracking-wider">Plan</span>
+</a>
+<div class="relative -top-8">
+<button class="size-14 bg-primary text-white rounded-full shadow-lg shadow-primary/40 flex items-center justify-center ring-4 ring-white dark:ring-slate-950" onclick="window.location.href='2_ai_food_recognition_camera.html'">
+<span class="material-symbols-outlined text-[32px]">photo_camera</span>
+</button>
+</div>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="3_ai_meal_recommendations.html">
+<span class="material-symbols-outlined text-[28px]">insights</span>
+<span class="text-[10px] font-bold uppercase tracking-wider">Stats</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400" href="4_user_profile_and_data_security.html">
+<span class="material-symbols-outlined text-[28px]">person</span>
+<span class="text-[10px] font-bold uppercase tracking-wider">Profile</span>
+</a>
+</div>
+</nav>
+<!-- Status Bar Placeholder (iOS Style) -->
+<div class="absolute top-0 w-full h-12 flex justify-between items-center px-8 z-20 pointer-events-none">
+<span class="text-sm font-bold">9:41</span>
+<div class="flex gap-1.5 items-center">
+<span class="material-symbols-outlined text-sm">signal_cellular_alt</span>
+<span class="material-symbols-outlined text-sm">wifi</span>
+<span class="material-symbols-outlined text-sm rotate-90">battery_full</span>
+</div>
+</div>
+</div>
+</body></html>

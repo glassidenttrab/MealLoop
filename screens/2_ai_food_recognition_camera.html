@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AI Food Recognition Camera</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased overflow-hidden">
+<div class="relative mx-auto max-w-[430px] h-screen bg-black flex flex-col overflow-hidden shadow-2xl">
+<!-- Camera Viewfinder -->
+<div class="absolute inset-0 w-full h-full bg-cover bg-center" data-alt="Overhead shot of a salad bowl and grilled chicken breast on a table" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDzdTHChMyrXe_aiXkL82vT77TkxJuGc_8o_9UG6sEiv1LfVuTEzWOAUDUNOgRtu0oGmXCh1ul9NXGjcE9hjCj44dT3rApIQxS-yNiyvnRk_1cH1UnKjycs-v6o1RNABgwouiqUgAW4taOQ2bWVbC-pmotZI4cP0oO_d6Ntp1XDInG5PpqaGmhpv-ky4Ps2PAUJkwT1DtZVIeietmdX4crldW1zPTwFolzaGy-yDezbxRXyYGutMBpjQU-O4ASdB5itSbsuZ6JWNu16');">
+<!-- Floating Bounding Boxes (AI Recognition) -->
+<!-- Salad Bowl Detection -->
+<div class="absolute top-[20%] left-[15%] w-[45%] h-[40%] border-2 border-primary/60 rounded-xl backdrop-blur-sm bg-white/10 flex flex-col justify-start items-start p-2">
+<div class="bg-primary text-white text-xs font-bold px-2 py-1 rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+                    Salad Bowl
+                </div>
+<div class="mt-auto self-end bg-black/40 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded-full border border-white/20">
+                    Est. 250 kcal
+                </div>
+</div>
+<!-- Chicken Detection -->
+<div class="absolute top-[45%] right-[10%] w-[35%] h-[30%] border-2 border-primary/60 rounded-xl backdrop-blur-sm bg-white/10 flex flex-col justify-start items-start p-2">
+<div class="bg-primary text-white text-xs font-bold px-2 py-1 rounded-lg flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+                    Grilled Chicken
+                </div>
+<div class="mt-auto self-end bg-black/40 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded-full border border-white/20">
+                    Est. 310 kcal
+                </div>
+</div>
+</div>
+<!-- Top Navigation -->
+<div class="relative z-10 flex items-center justify-between p-4 pt-12 bg-gradient-to-b from-black/60 to-transparent">
+<button class="flex size-10 items-center justify-center rounded-full bg-black/20 backdrop-blur-md text-white border border-white/20">
+<span class="material-symbols-outlined">close</span>
+</button>
+<div class="bg-black/20 backdrop-blur-md border border-white/20 rounded-full px-4 py-1.5">
+<h2 class="text-white text-sm font-bold tracking-tight">AI Vision Active</h2>
+</div>
+<button class="flex size-10 items-center justify-center rounded-full bg-black/20 backdrop-blur-md text-white border border-white/20">
+<span class="material-symbols-outlined">flashlight_on</span>
+</button>
+</div>
+<!-- Spacer to push content down -->
+<div class="flex-grow"></div>
+<!-- Bottom Controls Area -->
+<div class="relative z-10 p-4 space-y-4 pb-8 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+<!-- Hidden Ingredients Input -->
+<div class="flex items-center gap-2">
+<div class="flex-1 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl overflow-hidden flex items-center px-4 h-12">
+<span class="material-symbols-outlined text-white/60 mr-2">add_circle</span>
+<input class="bg-transparent border-none focus:ring-0 text-white placeholder-white/50 text-sm w-full h-full p-0" placeholder="Add hidden oils, dressings..." type="text"/>
+</div>
+</div>
+<!-- Food Cart / Confirmation Bar -->
+<div class="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-2xl p-3 flex items-center justify-between shadow-2xl">
+<div class="flex -space-x-2">
+<div class="size-11 rounded-full border-2 border-background-dark bg-cover bg-center" data-alt="Small thumbnail of a green salad" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAFZTdj5pOuVoDWJIYsM9A_qkGD4hO9LQIZS7dIgL7euS9b9m6LEoFp_1nmFNRhdSXqPMhP0g2E-s-DMCOfIcwOkEcXyqBkbFrJUpmPBRpwJYt9-2Ab5GIcUxtMIK2M0qGuEtF3163k9vGjbhk6wyobS8BySWrADIww3_So7ldg-OxRPD2X9TnpSBaaO8Aqc_a6_Hhs-13BuvkliX1sYFcx3UWyc06YlgIB7tdGF3c5lVdeNuH_u2vT9txnnFeWNP09AVSMYwsJ5ENx')"></div>
+<div class="size-11 rounded-full border-2 border-background-dark bg-cover bg-center" data-alt="Small thumbnail of sliced grilled chicken" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAKRONmZ2oi6AJzr3CRp_hbHRmShCv9h_y5FK97i0fYIeEWxPJ_6T6EMaHOn_h64Z3zqeBaWhPrJ-Jz9mZCxxYeyaldDkTCQedVlDCHdO9NX9GCQ7FPUMLVq5rEKPwIrtdkZ_4ftEzuwLoqslUcSUCW2eEcBu1Hx9icqz9HaAWs9UbMMqcTtucRw1schkKn7fJoRKe0mzq4ZmKJWjyA0V9wafIpYTp87ilLQxzINcS9YnFdpSlOZEZ--0mxa1zK2QcPCRaDCx1nlxQO')"></div>
+<div class="size-11 rounded-full border-2 border-background-dark bg-primary/20 flex items-center justify-center text-white backdrop-blur-md">
+<span class="text-xs font-bold">+1</span>
+</div>
+</div>
+<div class="flex flex-col items-center">
+<span class="text-[10px] text-white/60 uppercase font-bold tracking-widest">Total Energy</span>
+<span class="text-white font-bold text-lg">560 kcal</span>
+</div>
+<button class="bg-primary hover:bg-primary/90 text-white font-bold px-6 h-12 rounded-xl flex items-center justify-center gap-2 transition-colors">
+                    Confirm
+                    <span class="material-symbols-outlined text-sm">arrow_forward_ios</span>
+</button>
+</div>
+<!-- Camera Actions -->
+<div class="flex items-center justify-around pt-2">
+<button class="flex flex-col items-center gap-1 text-white/70">
+<div class="size-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+<span class="material-symbols-outlined">photo_library</span>
+</div>
+<span class="text-[10px] font-medium uppercase tracking-tighter">Gallery</span>
+</button>
+<button class="size-20 rounded-full border-4 border-white flex items-center justify-center p-1 group">
+<div class="size-full rounded-full bg-white group-active:scale-95 transition-transform"></div>
+</button>
+<button class="flex flex-col items-center gap-1 text-white/70">
+<div class="size-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+<span class="material-symbols-outlined">barcode_scanner</span>
+</div>
+<span class="text-[10px] font-medium uppercase tracking-tighter">Scan</span>
+</button>
+</div>
+</div>
+<!-- iOS Bottom Indicator -->
+<div class="h-1.5 w-32 bg-white/40 rounded-full mx-auto mb-2 absolute bottom-2 left-1/2 -translate-x-1/2 z-20"></div>
+</div>
+<!-- Main Navigation (Overlayed/Bottom Fixed) -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30">
+<div class="bg-background-light dark:bg-background-dark border-t border-slate-200 dark:border-slate-800 flex justify-around items-center px-4 py-3 pb-8">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined filled">photo_camera</span>
+<span class="text-[10px] font-bold">Vision</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500" href="#">
+<span class="material-symbols-outlined">history</span>
+<span class="text-[10px] font-bold">Logs</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="text-[10px] font-bold">Insight</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-bold">Profile</span>
+</a>
+</div>
+</div>
+</body></html>
