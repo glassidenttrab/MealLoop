@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { auth, googleProvider, facebookProvider } from '../firebase';
+import { auth, db, googleProvider, facebookProvider } from '../firebase';
 import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useLanguage } from '../contexts/LanguageContext';
 
 export default function Auth({ setScreen }) {
@@ -14,6 +15,26 @@ export default function Auth({ setScreen }) {
     const [resetMsg, setResetMsg] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
+    const initializeUserData = async (user) => {
+        try {
+            const metRef = doc(db, 'users', user.uid, 'settings', 'metabolic');
+            const metSnap = await getDoc(metRef);
+            if (!metSnap.exists()) {
+                // Initialize with default metabolic stats to avoid errors in Home/Recommendations
+                await setDoc(metRef, {
+                    age: 30,
+                    height: 175,
+                    weight: 70,
+                    gender: 'male',
+                    isDefault: true
+                });
+                console.log("Initialized default metabolic stats for new user:", user.uid);
+            }
+        } catch (err) {
+            console.error("Error initializing user data:", err);
+        }
+    };
+
     const handleEmailAuth = async (e) => {
         e.preventDefault();
         setError('');
@@ -22,8 +43,10 @@ export default function Auth({ setScreen }) {
             if (isSignUp) {
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 await updateProfile(userCredential.user, { displayName: name || email.split('@')[0] });
+                await initializeUserData(userCredential.user);
             } else {
-                await signInWithEmailAndPassword(auth, email, password);
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                await initializeUserData(userCredential.user);
             }
             setScreen('Home');
         } catch (err) {
@@ -37,7 +60,8 @@ export default function Auth({ setScreen }) {
         setIsLoading(true);
         try {
             const provider = providerName === 'Google' ? googleProvider : facebookProvider;
-            await signInWithPopup(auth, provider);
+            const result = await signInWithPopup(auth, provider);
+            await initializeUserData(result.user);
             setScreen('Home');
         } catch (err) {
             setError(err.message);
@@ -98,7 +122,7 @@ export default function Auth({ setScreen }) {
     }
 
     return (
-        <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-slate-950 items-center justify-center p-6 max-w-[430px] mx-auto shadow-2xl overflow-hidden relative">
+        <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-slate-950 items-center justify-center p-6 max-w-[430px] mx-auto shadow-2xl overflow-hidden relative transition-colors">
             <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
             <div className="absolute bottom-[-10%] left-[-10%] w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
 
@@ -107,11 +131,11 @@ export default function Auth({ setScreen }) {
                     <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-2xl mb-4">
                         <span className="material-symbols-outlined text-primary text-4xl font-light">all_inclusive</span>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">{t('auth.welcome')}</h1>
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('auth.subtitle')}</p>
+                    <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white transition-colors">{t('auth.welcome')}</h1>
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400 transition-colors">{t('auth.subtitle')}</p>
                 </div>
 
-                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-8 rounded-[32px] shadow-sm border border-white dark:border-slate-800">
+                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-8 rounded-[32px] shadow-sm border border-white dark:border-slate-800 transition-colors">
                     <form onSubmit={handleEmailAuth} className="space-y-4">
                         {isSignUp && (
                             <div className="space-y-1">
@@ -121,7 +145,7 @@ export default function Auth({ setScreen }) {
                                     placeholder="Your Name"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
-                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary text-slate-900 dark:text-white"
                                     required
                                 />
                             </div>
@@ -133,7 +157,7 @@ export default function Auth({ setScreen }) {
                                 placeholder={t('auth.emailPlaceholder')}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary text-slate-900 dark:text-white"
                                 required
                             />
                         </div>
@@ -144,7 +168,7 @@ export default function Auth({ setScreen }) {
                                 placeholder={t('auth.passwordPlaceholder')}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary text-slate-900 dark:text-white"
                                 required
                             />
                         </div>
@@ -159,7 +183,7 @@ export default function Auth({ setScreen }) {
 
                     <div className="mt-8 relative">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
-                        <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-slate-400">{t('auth.orContinueWith')}</span></div>
+                        <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-slate-400 transition-colors">{t('auth.orContinueWith')}</span></div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mt-6">

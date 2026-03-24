@@ -4,7 +4,7 @@ import { collection, query, orderBy, limit, onSnapshot, doc, getDoc } from 'fire
 import { useLanguage } from '../contexts/LanguageContext';
 
 export default function Home({ setScreen }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [user, setUser] = useState(null);
   const [mealLogs, setMealLogs] = useState([]);
   const [metabolic, setMetabolic] = useState({ age: 30, height: 175, weight: 70, gender: 'male' });
@@ -29,10 +29,12 @@ export default function Home({ setScreen }) {
         fetchMetabolic();
 
         // Fetch meal logs
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
         const q = query(
           collection(db, "users", user.uid, "mealLogs"),
           orderBy("timestamp", "desc"),
-          limit(10)
+          limit(20)
         );
         const unsubscribeLogs = onSnapshot(q, (snapshot) => {
           const logs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -51,9 +53,20 @@ export default function Home({ setScreen }) {
     return () => unsubscribeAuth();
   }, [setScreen]);
 
-  const totalKcal = mealLogs.reduce((sum, log) => sum + (log.totalKcal || 0), 0);
+  // Calculate only today's calories if needed, or total from the last 20? 
+  // Usually dashboard shows today's progress.
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const todayKcal = mealLogs
+    .filter(log => {
+        if (!log.timestamp) return false;
+        const d = log.timestamp.toDate ? log.timestamp.toDate() : new Date(log.timestamp);
+        return d >= today;
+    })
+    .reduce((sum, log) => sum + (log.totalKcal || 0), 0);
+
   const tdee = Math.round(10 * metabolic.weight + 6.25 * metabolic.height - 5 * metabolic.age + (metabolic.gender === 'male' ? 5 : -161) + 400);
-  const progress = Math.min((totalKcal / tdee) * 100, 100);
+  const progress = Math.min((todayKcal / tdee) * 100, 100);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-500">{t('common.loading')}</div>;
 
@@ -64,7 +77,7 @@ export default function Home({ setScreen }) {
       <header className="w-full p-6 flex justify-between items-center z-10">
         <div className="space-y-0.5">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60">
-            {new Date().toLocaleDateString(navigator.language === 'ko-KR' ? 'ko-KR' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            {new Date().toLocaleDateString(language === 'kr' ? 'ko-KR' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </p>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             {t('home.greeting').replace('{name}', user?.displayName || 'User')}
@@ -96,7 +109,7 @@ export default function Home({ setScreen }) {
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{t('home.remaining')}</p>
-                <h3 className="text-5xl font-black text-slate-900 dark:text-white tracking-tighter">{Math.max(tdee - totalKcal, 0)}</h3>
+                <h3 className="text-5xl font-black text-slate-900 dark:text-white tracking-tighter">{Math.max(tdee - todayKcal, 0)}</h3>
                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">/ {tdee} {t('home.kcal')}</p>
               </div>
             </div>
@@ -104,7 +117,7 @@ export default function Home({ setScreen }) {
             <div className="grid grid-cols-2 gap-12 mt-8 w-full">
               <div className="text-center space-y-1">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('home.consumed')}</p>
-                <p className="text-xl font-black text-slate-900 dark:text-white tracking-tight">{totalKcal} <span className="text-[10px] text-slate-400">kcal</span></p>
+                <p className="text-xl font-black text-slate-900 dark:text-white tracking-tight">{todayKcal} <span className="text-[10px] text-slate-400">kcal</span></p>
               </div>
               <div className="text-center space-y-1">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('home.dailyGoal')}</p>

@@ -71,7 +71,11 @@ export const translations = {
             signOut: "로그아웃",
             deleteAccount: "계정 탈퇴",
             personalInfo: "개인 정보",
-            aiDisplay: "AI 및 디스플레이"
+            aiDisplay: "AI 및 디스플레이",
+            syncHealth: "헬스 앱 연동 (Apple/Google)",
+            syncSuccess: "건강 정보가 성공적으로 동기화되었습니다!",
+            syncError: "데이터 동기화 중 오류가 발생했습니다.",
+            syncing: "데이터 동기화 중...",
         },
         metabolic: {
             title: "신체 정보 설정",
@@ -86,7 +90,11 @@ export const translations = {
             yrs: "세",
             cm: "cm",
             kg: "kg",
-            kcalDay: "kcal/일"
+            kcalDay: "kcal/일",
+            syncHealth: "헬스 앱 연동 (Apple/Google)",
+            syncSuccess: "건강 정보가 성공적으로 동기화되었습니다!",
+            syncError: "데이터 동기화 중 오류가 발생했습니다.",
+            syncing: "데이터 동기화 중...",
         },
         recommend: {
             title: "AI 맞춤 식단 추천",
