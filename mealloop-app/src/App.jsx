@@ -15,8 +15,10 @@ import MetabolicStats from './components/MetabolicStats'
 import DietaryPreferences from './components/DietaryPreferences'
 import VisionData from './components/VisionData'
 import AINotifications from './components/AINotifications'
+import BottomNav from './components/BottomNav'
+import { LanguageProvider } from './contexts/LanguageContext'
 
-function App() {
+function AppContent() {
   const [screen, setScreen] = useState('Auth')
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('darkMode')
@@ -62,7 +64,7 @@ function App() {
   }
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
+    <div className="bg-slate-50 dark:bg-slate-950 transition-colors duration-300 min-h-screen">
       <AnimatePresence mode="wait">
         <motion.div
           key={screen}
@@ -75,8 +77,17 @@ function App() {
           {renderScreen()}
         </motion.div>
       </AnimatePresence>
+      {['Home', 'Stats', 'Recommend', 'Profile'].includes(screen) && (
+        <BottomNav activeTab={screen} setScreen={setScreen} />
+      )}
     </div>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
+  )
+}

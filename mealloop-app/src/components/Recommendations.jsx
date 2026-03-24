@@ -1,166 +1,235 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { db, auth } from '../firebase';
+import { collection, query, where, getDocs, doc, getDoc, orderBy } from 'firebase/firestore';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '../contexts/LanguageContext';
 import BottomNav from './BottomNav';
 
 export default function Recommendations({ setScreen }) {
+    const { t, language } = useLanguage();
+    const [messages, setMessages] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [userInput, setUserInput] = useState('');
+    const [userData, setUserData] = useState({ tdee: 0, consumed: 0 });
+    const [recommendations, setRecommendations] = useState([]);
+    const chatEndRef = useRef(null);
+
+    const scrollToBottom = () => {
+        chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    };
+
+    useEffect(scrollToBottom, [messages]);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            if (!auth.currentUser) return;
+            setLoading(true);
+            try {
+                // 1. Fetch TDEE
+                const metRef = doc(db, 'users', auth.currentUser.uid, 'settings', 'metabolic');
+                const metSnap = await getDoc(metRef);
+                let tdee = 2000; // default
+                if (metSnap.exists()) {
+                    const d = metSnap.data();
+                    tdee = Math.round(10 * d.weight + 6.25 * d.height - 5 * d.age + (d.gender === 'male' ? 5 : -161) + 400);
+                }
+
+                // 2. Fetch Today's Meals
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const mealRef = collection(db, `users/${auth.currentUser.uid}/mealLogs`);
+                const q = query(mealRef, where('timestamp', '>=', today), orderBy('timestamp', 'desc'));
+                const querySnap = await getDocs(q);
+                
+                let consumed = 0;
+                querySnap.forEach(doc => {
+                    consumed += doc.data().totalKcal || 0;
+                });
+
+                setUserData({ tdee, consumed });
+                
+                // 3. Generate AI Recommendation
+                await generateInitialRecommendation(tdee, consumed);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                setMessages([{ role: 'ai', text: t('common.error') }]);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, [auth.currentUser, t]);
+
+    const generateInitialRecommendation = async (tdee, consumed) => {
+        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+        const prompt = `
+        You are an expert AI Health Coach for the application 'MealLoop'.
+        User Goal (TDEE): ${tdee} kcal
+        Consumed Today: ${consumed} kcal
+        Remaining: ${tdee - consumed} kcal
+        
+        Language: ${language === 'kr' ? 'Korean' : 'English'}
+        
+        Provide a coaching message and 3 recipe recommendations.
+        The message should be encouraging and brief.
+        
+        Return ONLY a JSON object:
+        {
+            "coachMessage": "Brief coaching message in ${language === 'kr' ? 'Korean' : 'English'}",
+            "recipes": [
+                { "name": "Recipe Name", "kcal": number, "time": "15 min", "tag": "High Protein", "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400" },
+                { "name": "Recipe Name", "kcal": number, "time": "10 min", "tag": "Low Carb", "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400" },
+                { "name": "Recipe Name", "kcal": number, "time": "20 min", "tag": "Balanced", "image": "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=400" }
+            ]
+        }
+        `;
+
+        try {
+            const result = await model.generateContent(prompt);
+            const response = await result.response;
+            let text = response.text();
+            text = text.replace(/```json/gi, '').replace(/```/gi, '').trim();
+            const data = JSON.parse(text);
+            
+            setMessages([{ role: 'ai', text: data.coachMessage }]);
+            setRecommendations(data.recipes);
+        } catch (error) {
+            console.error("AI Error:", error);
+            setMessages([{ role: 'ai', text: t('common.error') }]);
+        }
+    };
+
+    const handleSendMessage = async () => {
+        if (!userInput.trim()) return;
+        const userMsg = userInput;
+        setUserInput('');
+        setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
+
+        const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+        const genAI = new GoogleGenerativeAI(apiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+        try {
+            const prompt = `User said: "${userMsg}". Respond as a health coach in ${language === 'kr' ? 'Korean' : 'English'}. Keep it short.`;
+            const result = await model.generateContent(prompt);
+            const response = await result.response;
+            setMessages(prev => [...prev, { role: 'ai', text: response.text() }]);
+        } catch (error) {
+            setMessages(prev => [...prev, { role: 'ai', text: t('common.error') }]);
+        }
+    };
+
     return (
-        <>
-            <div className="relative flex h-screen w-full flex-col max-w-[430px] mx-auto bg-background-light dark:bg-background-dark overflow-hidden shadow-2xl">
-                {/*  Header  */}
-                <div className="flex items-center bg-white dark:bg-slate-900 px-4 py-4 border-b border-slate-200 dark:border-slate-800 justify-between shrink-0">
-                    <div className="text-slate-900 dark:text-slate-100 flex size-10 shrink-0 items-center justify-center cursor-pointer" onClick={() => setScreen("Home")}>
-                        <span className="material-symbols-outlined">arrow_back_ios</span>
+        <div className="relative flex h-screen w-full flex-col max-w-[430px] mx-auto bg-slate-50 dark:bg-slate-950 overflow-hidden shadow-2xl transition-colors">
+            {/* Header */}
+            <header className="flex items-center bg-white dark:bg-slate-900 px-4 py-4 border-b border-slate-200 dark:border-slate-800 justify-between shrink-0 z-10 transition-colors">
+                <button onClick={() => setScreen("Home")} className="text-slate-500 material-symbols-outlined hover:text-primary transition-colors">arrow_back_ios</button>
+                <div className="flex flex-col items-center">
+                    <h2 className="text-slate-900 dark:text-white text-lg font-bold leading-tight tracking-tight">{t('recommend.title')}</h2>
+                    <div className="flex items-center gap-1">
+                        <div className="size-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('recommend.active')}</span>
                     </div>
-                    <div className="flex flex-col items-center">
-                        <h2 className="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-tight">AI Meal Recommendations</h2>
-                        <div className="flex items-center gap-1">
-                            <div className="size-2 rounded-full bg-accent-green"></div>
-                            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Multi-Agent System Active</span>
-                        </div>
+                </div>
+                <div className="w-10 flex justify-end">
+                    <button className="text-slate-400 material-symbols-outlined">more_horiz</button>
+                </div>
+            </header>
+
+            {/* Main Content */}
+            <main className="flex-1 overflow-y-auto px-4 py-6 space-y-6 hide-scrollbar flex flex-col">
+                <AnimatePresence>
+                    {messages.map((msg, idx) => (
+                        <motion.div 
+                            key={idx}
+                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            className={`flex items-start gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
+                        >
+                            <div className={`size-10 rounded-full flex items-center justify-center border shrink-0 ${msg.role === 'ai' ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-slate-200 border-slate-300'}`}>
+                                <span className="material-symbols-outlined text-[20px]">{msg.role === 'ai' ? 'smart_toy' : 'person'}</span>
+                            </div>
+                            <div className={`flex flex-col gap-1 max-w-[80%] ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter px-1">
+                                    {msg.role === 'ai' ? t('recommend.agentName') : 'You'}
+                                </span>
+                                <div className={`px-4 py-3 rounded-2xl text-sm font-medium leading-relaxed shadow-sm ${msg.role === 'ai' ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-tl-none' : 'bg-primary text-white rounded-tr-none'}`}>
+                                    {msg.text}
+                                </div>
+                            </div>
+                        </motion.div>
+                    ))}
+                </AnimatePresence>
+
+                {/* Recommendations Carousel (only for AI role at the start) */}
+                {recommendations.length > 0 && (
+                    <motion.div 
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.3 }}
+                        className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 hide-scrollbar"
+                    >
+                        {recommendations.map((recipe, idx) => (
+                            <div key={idx} className="flex flex-col gap-3 rounded-3xl min-w-[240px] bg-white dark:bg-slate-800 p-3 shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-100 dark:border-slate-800 group cursor-pointer transition-all hover:scale-[1.02]">
+                                <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden">
+                                    <img src={recipe.image} alt={recipe.name} className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-110 duration-500" />
+                                    <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 dark:bg-slate-900/90 rounded-lg backdrop-blur-sm border border-white/20 shadow-sm">
+                                        <p className="text-[10px] font-extrabold text-primary uppercase tracking-wider flex items-center gap-1">
+                                            <span className="material-symbols-outlined text-[12px] fill-1">verified</span> {recipe.tag}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="px-1 py-1">
+                                    <h3 className="text-slate-900 dark:text-white text-base font-bold mb-1 truncate">{recipe.name}</h3>
+                                    <div className="flex items-center gap-3 text-slate-500 text-[11px] font-bold">
+                                        <div className="flex items-center gap-1">
+                                            <span className="material-symbols-outlined text-sm text-orange-500 fill-1">local_fire_department</span>
+                                            {recipe.kcal} kcal
+                                        </div>
+                                        <div className="flex items-center gap-1">
+                                            <span className="material-symbols-outlined text-sm text-blue-500">schedule</span>
+                                            {recipe.time}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </motion.div>
+                )}
+
+                {loading && (
+                    <div className="flex items-center gap-3 animate-pulse">
+                        <div className="size-10 rounded-full bg-slate-200"></div>
+                        <div className="h-10 w-2/3 bg-slate-200 rounded-2xl rounded-tl-none"></div>
                     </div>
-                    <div className="flex size-10 items-center justify-end">
-                        <button className="flex items-center justify-center rounded-lg text-slate-900 dark:text-slate-100">
-                            <span className="material-symbols-outlined">more_horiz</span>
+                )}
+                <div ref={chatEndRef} />
+            </main>
+
+            {/* Input Area */}
+            <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 pb-8 transition-colors">
+                <div className="flex items-center gap-3">
+                    <div className="relative flex-1">
+                        <input 
+                            value={userInput}
+                            onChange={(e) => setUserInput(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                            className="w-full h-12 pl-4 pr-12 rounded-2xl border-none bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/50 text-sm font-bold placeholder:text-slate-400 placeholder:font-medium transition-all" 
+                            placeholder={t('recommend.inputPlaceholder')} 
+                            type="text" 
+                        />
+                        <button onClick={handleSendMessage} className="absolute right-1 top-1 size-10 flex items-center justify-center text-primary group transition-all">
+                            <span className="material-symbols-outlined text-[24px] group-hover:scale-110 group-active:scale-95">send</span>
                         </button>
                     </div>
                 </div>
-                {/*  Chat Area  */}
-                <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 hide-scrollbar">
-                    {/*  AI Message  */}
-                    <div className="flex items-start gap-3">
-                        <div className="bg-primary/10 flex items-center justify-center rounded-full size-10 shrink-0 border border-primary/20">
-                            <span className="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
-                        </div>
-                        <div className="flex flex-1 flex-col gap-1.5 items-start">
-                            <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-tight ml-1">NutriAI Agent</p>
-                            <div className="text-sm font-medium leading-relaxed max-w-[85%] rounded-2xl rounded-tl-none px-4 py-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-sm border border-slate-100 dark:border-slate-800">
-                                Based on your remaining daily macros (<span className="text-primary font-bold">350kcal</span>, <span className="text-accent-green font-bold">25g Protein</span>), I've analyzed 1,000+ recipes to find these perfect matches for your dinner.
-                            </div>
-                        </div>
-                    </div>
-                    {/*  Recipe Carousel  */}
-                    <div className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 hide-scrollbar">
-                        {/*  Card 1  */}
-                        <div className="flex flex-col gap-3 rounded-2xl min-w-[260px] bg-white dark:bg-slate-800 p-3 shadow-md border border-slate-100 dark:border-slate-800">
-                            <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden">
-                                <div className="absolute inset-0 bg-center bg-no-repeat bg-cover" data-alt="Gourmet grilled salmon with asparagus and lemon slice" style={ { backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuAYXwCP_bEfslbgS2Ol6ekG26hBWbVYsD6V2a32fH5Ik9eLTTKkYWAMPhgnlizqkZJXoPwdlRdjO8w3wGK9hjQ18nNqb9xjLGOqQRAMZ37lC5hDVPVhmaI7U0n610rdvCsLOSS9GgAObJ8X5ZM-JCVlC3kxcDADzYMBBI_TeqwUO5sr_A6hKF2SYgQioIiHoJT4HLlpwgI35N9MEw1F8OUOv8I1rte_1Wk9PmY6cgpM7NgFyP1S3iUEIpH1GvVSLt7TwG5tvQhR_wKk")` } }></div>
-                                <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 dark:bg-slate-900/90 rounded-lg backdrop-blur-sm">
-                                    <p className="text-[10px] font-bold text-accent-green uppercase tracking-wide flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-[12px] fill-1">verified</span> High Protein
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="px-1">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold">Atlantic Grilled Salmon</h3>
-                                    <span className="text-primary material-symbols-outlined text-[20px] cursor-pointer">bookmark</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs font-medium">
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">local_fire_department</span>
-                                        340 kcal
-                                    </div>
-                                    <span className="size-1 rounded-full bg-slate-300"></span>
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">timer</span>
-                                        15 min
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {/*  Card 2  */}
-                        <div className="flex flex-col gap-3 rounded-2xl min-w-[260px] bg-white dark:bg-slate-800 p-3 shadow-md border border-slate-100 dark:border-slate-800">
-                            <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden">
-                                <div className="absolute inset-0 bg-center bg-no-repeat bg-cover" data-alt="Nutritious Mediterranean lentil salad bowl" style={ { backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuD3DuYC-N5KlDJMRaeQF1HefqGuH2_ocdmPY9b0YOGCZZgbjUEYvgXtfA3lJ9tCYAk_xOOQET0QbnSGMDdxtR2BTbmUCpftlK7CULAR55iCT0h-sSuZxuIZMVsYwzH6Ctl3980DMT7xLPZA8KoOMALSozfRMBumjsJdX21Dhax5CUnW2ZZh2jFWqSRL435YmXUVHy9hiR7ri0O-18NL6nb7rHFEDC5aLRYDDCHNVT96lIlbELHOIlmfuoxoOLy46n8BKrAO3ipF5l69")` } }></div>
-                                <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 dark:bg-slate-900/90 rounded-lg backdrop-blur-sm">
-                                    <p className="text-[10px] font-bold text-primary uppercase tracking-wide flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-[12px] fill-1">eco</span> High Fiber
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="px-1">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold">Mediterranean Lentil Bowl</h3>
-                                    <span className="text-slate-300 material-symbols-outlined text-[20px] cursor-pointer">bookmark</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs font-medium">
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">local_fire_department</span>
-                                        310 kcal
-                                    </div>
-                                    <span className="size-1 rounded-full bg-slate-300"></span>
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">timer</span>
-                                        10 min
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {/*  Card 3  */}
-                        <div className="flex flex-col gap-3 rounded-2xl min-w-[260px] bg-white dark:bg-slate-800 p-3 shadow-md border border-slate-100 dark:border-slate-800">
-                            <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden">
-                                <div className="absolute inset-0 bg-center bg-no-repeat bg-cover" data-alt="Colorful vegetable and tofu stir fry" style={ { backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuD4CYMYwslJgzJEJCLxUs2u7MjlFTYPZ5jsMSsAEQdoKeDmDZoJvo9mBfUVu917seZF7y9-IrDJj-_IA4fDrun48cyTPp40LmihWrKc5ipDQeHym6x3GPvsrHCmP7NqLmyAyRaWwRyMJrZaq-5rSqUuGKbjzbJA_mMGRtospRN6z2ZMLzIirgwE6SfVc0c7f6KA2iO5nxfPSq2Q5OchjvBDsBJNqNTSIhpa9g252rn0V5xu3585QVy3_qmBY0ump_52RZ18mGue_xqR")` } }></div>
-                                <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 dark:bg-slate-900/90 rounded-lg backdrop-blur-sm">
-                                    <p className="text-[10px] font-bold text-orange-500 uppercase tracking-wide flex items-center gap-1">
-                                        <span className="material-symbols-outlined text-[12px] fill-1">health_and_safety</span> Allergy-Safe
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="px-1">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h3 className="text-slate-900 dark:text-slate-100 text-base font-bold">Rainbow Tofu Stir-fry</h3>
-                                    <span className="text-slate-300 material-symbols-outlined text-[20px] cursor-pointer">bookmark</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs font-medium">
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">local_fire_department</span>
-                                        290 kcal
-                                    </div>
-                                    <span className="size-1 rounded-full bg-slate-300"></span>
-                                    <div className="flex items-center gap-0.5">
-                                        <span className="material-symbols-outlined text-[14px]">timer</span>
-                                        12 min
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {/*  Follow-up Prompt  */}
-                    <div className="flex items-start gap-3">
-                        <div className="bg-primary/10 flex items-center justify-center rounded-full size-10 shrink-0 border border-primary/20">
-                            <span className="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
-                        </div>
-                        <div className="flex flex-1 flex-col gap-1.5 items-start">
-                            <div className="text-sm font-medium leading-relaxed max-w-[85%] rounded-2xl rounded-tl-none px-4 py-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-sm border border-slate-100 dark:border-slate-800">
-                                Would you like the full recipe for any of these, or should I swap one for a vegan option?
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                {/*  Input Area  */}
-                <div className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 pb-8 shrink-0">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-full overflow-hidden shrink-0 border-2 border-primary/20">
-                            <div className="w-full h-full bg-slate-200 bg-cover bg-center" data-alt="User profile avatar" style={ { backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuBlB6YXkTqHhBFTyGKV0J8rbibuXWRELcdZ-TkAggJdlmCmqg9oa-RbgJG0FdfOmZmI7KupO0x0EJH9mrwhsSZFsAGFFgRiN3Fhn3uuNvxyvqYLoZA2apkt6RMJ7vGvPfRzJBBZRff0z5_pYeZh9nUSoW7EQj5s1vuER1XcwbVH9ujM7zTBe6LeyXP_W8I0N1fArx6QRZ_a3vCiE2CvYXysx-ZFwatSKDRXlGBKKGgW1RzblxXisepd8cb7tepiXhLC3gK_dJqPXRxc")` } }></div>
-                        </div>
-                        <div className="relative flex-1">
-                            <input className="w-full h-12 pl-4 pr-24 rounded-full border-none bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary/50 text-sm font-medium placeholder:text-slate-400" placeholder="Ask about these recipes..." type="text" />
-                            <div className="absolute right-2 top-1.5 flex items-center gap-1">
-                                <button className="size-9 flex items-center justify-center text-slate-400 hover:text-primary transition-colors">
-                                    <span className="material-symbols-outlined text-[22px]">photo_camera</span>
-                                </button>
-                                <button className="size-9 flex items-center justify-center text-slate-400 hover:text-primary transition-colors">
-                                    <span className="material-symbols-outlined text-[22px]">mic</span>
-                                </button>
-                            </div>
-                        </div>
-                        <button className="size-12 bg-primary text-white rounded-full flex items-center justify-center shadow-lg shadow-primary/30">
-                            <span className="material-symbols-outlined text-[24px]">send</span>
-                        </button>
-                    </div>
-                </div>
-                {/*  Tab Bar  */}
-                <BottomNav current="Recommendations" setScreen={setScreen} />
             </div>
-        </>
+
+            <BottomNav current="Recommendations" setScreen={setScreen} />
+        </div>
     );
 }

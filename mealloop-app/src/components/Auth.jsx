@@ -1,348 +1,190 @@
 import React, { useState } from 'react';
-import { auth } from '../firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, FacebookAuthProvider, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
+import { auth, googleProvider, facebookProvider } from '../firebase';
+import { signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
+import { useLanguage } from '../contexts/LanguageContext';
 
 export default function Auth({ setScreen }) {
-    const [isLogin, setIsLogin] = useState(true);
+    const { t } = useLanguage();
+    const [isSignUp, setIsSignUp] = useState(false);
     const [isResetMode, setIsResetMode] = useState(false);
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [errorMsg, setErrorMsg] = useState('');
+    const [error, setError] = useState('');
     const [resetMsg, setResetMsg] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleAuth = async (e) => {
+    const handleEmailAuth = async (e) => {
         e.preventDefault();
-        setErrorMsg('');
-        setLoading(true);
-
+        setError('');
+        setIsLoading(true);
         try {
-            if (isLogin) {
-                await signInWithEmailAndPassword(auth, email, password);
-                console.log("Logged in!");
-            } else {
-                if (password !== confirmPassword) {
-                    throw new Error("Passwords do not match.");
-                }
+            if (isSignUp) {
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                if (name.trim() !== '') {
-                    await updateProfile(userCredential.user, { displayName: name });
-                }
-                console.log("User created!", name);
+                await updateProfile(userCredential.user, { displayName: name || email.split('@')[0] });
+            } else {
+                await signInWithEmailAndPassword(auth, email, password);
             }
             setScreen('Home');
-        } catch (error) {
-            console.error("Auth error:", error);
-            let userFriendlyMsg = error.message;
-            if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-                userFriendlyMsg = "Invalid email or password. Please check your credentials.";
-            } else if (error.code === 'auth/email-already-in-use') {
-                userFriendlyMsg = "This email is already registered. Try logging in instead.";
-            } else if (error.code === 'auth/weak-password') {
-                userFriendlyMsg = "Password is too weak. Please use at least 6 characters.";
-            } else if (error.code === 'auth/network-request-failed') {
-                userFriendlyMsg = "Network error. Please check your internet connection.";
-            }
-            setErrorMsg(userFriendlyMsg.replace('Firebase:', '').trim());
-        } finally {
-            setLoading(false);
+        } catch (err) {
+            setError(err.message);
         }
+        setIsLoading(false);
     };
 
     const handleSocialLogin = async (providerName) => {
-        setErrorMsg('');
-        setLoading(true);
+        setError('');
+        setIsLoading(true);
         try {
-            let provider;
-            if (providerName === 'Google') {
-                provider = new GoogleAuthProvider();
-                await signInWithPopup(auth, provider);
-            } else if (providerName === 'Facebook') {
-                provider = new FacebookAuthProvider();
-                await signInWithPopup(auth, provider);
-            } else if (providerName === 'X') {
-                const { TwitterAuthProvider } = await import('firebase/auth');
-                provider = new TwitterAuthProvider();
-                await signInWithPopup(auth, provider);
-            } else if (['Naver', 'Kakao', 'Instagram'].includes(providerName)) {
-                // These require custom backend integration (Firebase Functions + Custom Token)
-                // for the actual implementation. For now, we show a professional notice.
-                throw new Error(`${providerName} authentication requires additional developer console configuration and Custom Token bridging. This is prepared in the architecture but needs the [${providerName} Developers] API keys.`);
-            } else {
-                throw new Error(`${providerName} login is not configured yet.`);
-            }
-
-            console.log(`Successfully initiated ${providerName} login!`);
-            // Note: If using redirect instead of popup for mobile, logic changes here.
-            if (!['Naver', 'Kakao', 'Instagram'].includes(providerName)) {
-                setScreen('Home');
-            }
-        } catch (error) {
-            console.error(`${providerName} Auth error:`, error);
-            let msg = error.message;
-            if (error.code === 'auth/popup-blocked') msg = "Popup was blocked by your browser. Please allow popups.";
-            if (error.code === 'auth/operation-not-allowed') msg = `${providerName} login is not enabled in the Firebase Console.`;
-            setErrorMsg(msg);
-        } finally {
-            setLoading(false);
+            const provider = providerName === 'Google' ? googleProvider : facebookProvider;
+            await signInWithPopup(auth, provider);
+            setScreen('Home');
+        } catch (err) {
+            setError(err.message);
         }
+        setIsLoading(false);
     };
 
     const handleResetPassword = async (e) => {
         e.preventDefault();
-        setErrorMsg('');
+        setError('');
         setResetMsg('');
-        setLoading(true);
+        setIsLoading(true);
         try {
             await sendPasswordResetEmail(auth, email);
-            setResetMsg('Password reset link sent to your email! Please check your inbox.');
-        } catch (error) {
-            console.error("Reset error:", error);
-            setErrorMsg(error.message);
-        } finally {
-            setLoading(false);
+            setResetMsg('Password reset link sent to your email!');
+        } catch (err) {
+            setError(err.message);
         }
+        setIsLoading(false);
     };
 
     if (isResetMode) {
         return (
-            <div className="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto bg-white dark:bg-slate-950 shadow-2xl items-center justify-center px-6">
-                <div className="w-full space-y-8">
-                    <div className="text-center">
-                        <div className="size-16 bg-primary/10 rounded-2xl mx-auto flex items-center justify-center text-primary mb-4">
-                            <span className="material-symbols-outlined text-[32px]">lock_reset</span>
+            <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-slate-950 items-center justify-center p-6 max-w-[430px] mx-auto shadow-2xl relative">
+                <div className="w-full max-w-sm space-y-8 relative z-10">
+                    <div className="text-center space-y-2">
+                        <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-2xl mb-4">
+                            <span className="material-symbols-outlined text-primary text-4xl font-light">lock_reset</span>
                         </div>
-                        <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                            Reset Password
-                        </h2>
-                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                            Enter your email and we'll send you a link to reset your password.
-                        </p>
+                        <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">Reset Password</h1>
+                        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Enter your email for the reset link.</p>
                     </div>
 
-                    <form className="mt-8 space-y-6" onSubmit={handleResetPassword}>
-                        <div className="space-y-4 rounded-md shadow-sm">
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Email address
-                                </label>
+                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-8 rounded-[32px] shadow-sm border border-white dark:border-slate-800">
+                        <form onSubmit={handleResetPassword} className="space-y-4">
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">{t('auth.email')}</label>
                                 <input
                                     type="email"
-                                    required
+                                    placeholder={t('auth.emailPlaceholder')}
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="appearance-none relative block w-full px-4 py-3 border border-slate-300 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 bg-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                                    placeholder="Email address"
+                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                    required
                                 />
                             </div>
-                        </div>
-
-                        {errorMsg && (
-                            <div className="bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 p-3 rounded-xl text-sm border border-rose-200 dark:border-rose-800">
-                                {errorMsg.replace('Firebase:', '').trim()}
-                            </div>
-                        )}
-                        {resetMsg && (
-                            <div className="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 p-3 rounded-xl text-sm border border-emerald-200 dark:border-emerald-800">
-                                {resetMsg}
-                            </div>
-                        )}
-
-                        <div>
-                            <button
-                                type="submit"
-                                disabled={loading || !email}
-                                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-slate-950 transition-colors shadow-lg shadow-primary/30 disabled:opacity-50"
-                            >
-                                {loading ? 'Sending...' : 'Send Reset Link'}
+                            {error && <p className="text-rose-500 text-xs font-bold">{error}</p>}
+                            {resetMsg && <p className="text-emerald-500 text-xs font-bold">{resetMsg}</p>}
+                            <button type="submit" disabled={isLoading} className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm shadow-lg active:scale-95 transition-transform disabled:opacity-50">
+                                {isLoading ? t('common.loading') : 'Send Link'}
                             </button>
-                        </div>
-                    </form>
-
-                    <div className="flex items-center justify-center mt-6">
-                        <button
-                            type="button"
-                            onClick={() => { setIsResetMode(false); setErrorMsg(''); setResetMsg(''); }}
-                            className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                        >
-                            Back to login
-                        </button>
+                        </form>
                     </div>
+                    <button onClick={() => setIsResetMode(false)} className="w-full text-xs font-bold text-slate-500 mt-4">{t('common.back')}</button>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="relative flex h-screen w-full flex-col overflow-hidden max-w-[430px] mx-auto bg-white dark:bg-slate-950 shadow-2xl items-center justify-center px-6">
-            <div className="w-full space-y-8">
-                <div className="text-center">
-                    <div className="size-16 bg-primary/10 rounded-2xl mx-auto flex items-center justify-center text-primary mb-4">
-                        <span className="material-symbols-outlined text-[32px]">restaurant</span>
+        <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-slate-950 items-center justify-center p-6 max-w-[430px] mx-auto shadow-2xl overflow-hidden relative">
+            <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-primary/10 rounded-full blur-3xl"></div>
+            <div className="absolute bottom-[-10%] left-[-10%] w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
+
+            <div className="w-full max-w-sm space-y-8 relative z-10">
+                <div className="text-center space-y-2">
+                    <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-2xl mb-4">
+                        <span className="material-symbols-outlined text-primary text-4xl font-light">all_inclusive</span>
                     </div>
-                    <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                        MealLoop
-                    </h2>
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                        {isLogin ? 'Welcome back! Please enter your details.' : 'Create an account to start your journey.'}
-                    </p>
+                    <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">{t('auth.welcome')}</h1>
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('auth.subtitle')}</p>
                 </div>
 
-                <form className="mt-8 space-y-6" onSubmit={handleAuth}>
-                    <div className="space-y-4 rounded-md shadow-sm">
-                        {!isLogin && (
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Full Name
-                                </label>
+                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-8 rounded-[32px] shadow-sm border border-white dark:border-slate-800">
+                    <form onSubmit={handleEmailAuth} className="space-y-4">
+                        {isSignUp && (
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Full Name</label>
                                 <input
                                     type="text"
-                                    required={!isLogin}
+                                    placeholder="Your Name"
                                     value={name}
                                     onChange={(e) => setName(e.target.value)}
-                                    className="appearance-none relative block w-full px-4 py-3 border border-slate-300 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 bg-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                                    placeholder="Full Name"
+                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                    required
                                 />
                             </div>
                         )}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                Email address
-                            </label>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">{t('auth.email')}</label>
                             <input
                                 type="email"
-                                required
+                                placeholder={t('auth.emailPlaceholder')}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="appearance-none relative block w-full px-4 py-3 border border-slate-300 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 bg-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                                placeholder="Email address"
+                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                required
                             />
                         </div>
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                Password
-                            </label>
+                        <div className="space-y-1">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">{t('auth.password')}</label>
                             <input
                                 type="password"
-                                required
+                                placeholder={t('auth.passwordPlaceholder')}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="appearance-none relative block w-full px-4 py-3 border border-slate-300 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 bg-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                                placeholder="Password (min. 6 characters)"
+                                className="w-full px-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-sm outline-none focus:border-primary"
+                                required
                             />
                         </div>
-                        {!isLogin && (
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                                    Confirm Password
-                                </label>
-                                <input
-                                    type="password"
-                                    required={!isLogin}
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="appearance-none relative block w-full px-4 py-3 border border-slate-300 dark:border-slate-800 placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 bg-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary focus:z-10 sm:text-sm"
-                                    placeholder="Confirm Password"
-                                />
-                            </div>
-                        )}
+                        <button type="submit" disabled={isLoading} className="w-full py-4 bg-primary text-white rounded-2xl font-black text-sm shadow-lg active:scale-95 transition-transform disabled:opacity-50">
+                            {isLoading ? t('common.loading') : (isSignUp ? t('auth.signUp') : t('auth.signIn'))}
+                        </button>
+                    </form>
+
+                    <div className="text-right mt-2">
+                        <button onClick={() => setIsResetMode(true)} className="text-[10px] font-bold text-slate-400 hover:text-primary transition-colors">{t('auth.forgotPassword')}</button>
                     </div>
 
-                    {errorMsg && (
-                        <div className="bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 p-3 rounded-xl text-sm border border-rose-200 dark:border-rose-800">
-                            {errorMsg.replace('Firebase:', '').trim()}
-                        </div>
-                    )}
-
-                    {isLogin && (
-                        <div className="flex items-center justify-end">
-                            <div className="text-sm">
-                                <button type="button" onClick={() => { setIsResetMode(true); setErrorMsg(''); }} className="font-semibold text-primary hover:text-primary/80">
-                                    Forgot your password?
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    <div>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-xl text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-slate-950 transition-colors shadow-lg shadow-primary/30 disabled:opacity-50"
-                        >
-                            {loading ? 'Processing...' : (isLogin ? 'Sign in' : 'Sign up')}
-                        </button>
-                    </div>
-                </form>
-
-                <div className="mt-8">
-                    <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                            <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
-                        </div>
-                        <div className="relative flex justify-center text-sm">
-                            <span className="px-2 bg-white dark:bg-slate-950 text-slate-500 dark:text-slate-400 font-medium tracking-wide text-xs uppercase">
-                                Or continue with
-                            </span>
-                        </div>
+                    <div className="mt-8 relative">
+                        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
+                        <div className="relative flex justify-center text-[10px] font-black uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-slate-400">{t('auth.orContinueWith')}</span></div>
                     </div>
 
-                    <div className="mt-6 grid grid-cols-2 gap-3">
-                        {/* Google */}
-                        <button onClick={() => handleSocialLogin('Google')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 border border-slate-300 dark:border-slate-800 rounded-xl shadow-sm bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                            <span className="font-extrabold text-[#DB4437]">G</span>
-                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 tracking-tight">Google</span>
+                    <div className="grid grid-cols-2 gap-3 mt-6">
+                        <button onClick={() => handleSocialLogin('Google')} className="flex items-center justify-center gap-2 py-3.5 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900/50 hover:bg-slate-50 transition-colors">
+                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-4 h-4" alt="G" />
+                            <span className="text-[11px] font-black text-slate-700 dark:text-slate-300">Google</span>
                         </button>
-                        {/* Facebook */}
-                        <button onClick={() => handleSocialLogin('Facebook')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl shadow-sm bg-[#1877F2] hover:bg-[#1877F2]/90 transition-colors">
-                            <span className="font-bold text-white font-serif text-[16px] leading-none mb-0.5">f</span>
-                            <span className="text-xs font-bold text-white tracking-tight">Facebook</span>
-                        </button>
-                        {/* X */}
-                        <button onClick={() => handleSocialLogin('X')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl shadow-sm bg-black dark:bg-white hover:bg-black/80 dark:hover:bg-slate-200 transition-colors">
-                            <span className="font-bold text-white dark:text-black text-[16px] leading-none mb-0.5" style={{ fontFamily: "Arial" }}>𝕏</span>
-                            <span className="text-xs font-bold text-white dark:text-black tracking-tight">X (Twitter)</span>
-                        </button>
-                        {/* Instagram */}
-                        <button onClick={() => handleSocialLogin('Instagram')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl shadow-sm bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] hover:opacity-90 transition-opacity">
-                            <span className="font-bold text-white text-[10px]">IG</span>
-                            <span className="text-xs font-bold text-white tracking-tight">Instagram</span>
-                        </button>
-                        {/* Kakao */}
-                        <button onClick={() => handleSocialLogin('Kakao')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl shadow-sm bg-[#FEE500] hover:bg-[#FEE500]/90 transition-colors">
-                            <span className="font-bold text-black" style={{ fontFamily: "Arial" }}>K</span>
-                            <span className="text-xs font-bold text-black tracking-tight">Kakao</span>
-                        </button>
-                        {/* Naver */}
-                        <button onClick={() => handleSocialLogin('Naver')} type="button" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl shadow-sm bg-[#03C75A] hover:bg-[#03C75A]/90 transition-colors">
-                            <span className="font-extrabold text-white">N</span>
-                            <span className="text-xs font-bold text-white tracking-tight">Naver</span>
+                        <button onClick={() => handleSocialLogin('Facebook')} className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#1877F2] hover:bg-[#166fe5] text-white transition-colors">
+                            <span className="font-bold">f</span>
+                            <span className="text-[11px] font-black">Facebook</span>
                         </button>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-2 mt-8">
-                    <button
-                        type="button"
-                        onClick={() => setIsLogin(!isLogin)}
-                        className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                    >
-                        {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+                <div className="text-center">
+                    <button onClick={() => setIsSignUp(!isSignUp)} className="text-xs font-bold text-slate-500 hover:text-primary transition-colors">
+                        {isSignUp ? t('auth.haveAccount') : t('auth.noAccount')} <span className="text-primary ml-1">{isSignUp ? t('auth.signIn') : t('auth.signUp')}</span>
                     </button>
                 </div>
 
-                {/* Temp skip button */}
-                <div className="mt-8 text-center pb-8">
-                    <button
-                        onClick={() => setScreen('Home')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-50 dark:hover:text-white dark:hover:bg-slate-900 transition-all"
-                    >
-                        <span>Skip to Home</span>
-                        <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                    </button>
-                </div>
+                {error && <div className="p-4 bg-rose-50 dark:bg-rose-900/20 border border-rose-100 dark:border-rose-900/30 rounded-2xl text-rose-500 text-xs font-bold text-center">{error}</div>}
+                
+                <button onClick={() => setScreen('Home')} className="w-full text-xs font-black text-slate-400 uppercase tracking-widest pt-4 opacity-50 hover:opacity-100 transition-opacity">
+                    {t('common.skip')}
+                </button>
             </div>
         </div>
     );
